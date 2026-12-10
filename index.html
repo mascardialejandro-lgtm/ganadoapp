@@ -1671,24 +1671,42 @@ function guardarRodeo(){
   toast('Rodeo creado'); cerrarModal('modal-rodeo'); render.rodeos();
 }
 
-function verRodeo(id){
+function verRodeo(id,tab){
   const r=rodeos.find(x=>x.id===id); if(!r) return;
   const lista=r.animales?.map(aid=>animales.find(a=>a.id===aid)).filter(Boolean)||[];
   const medsOpts=meds.map(m=>`<option value="${m.id}">${m.nombre}</option>`).join('');
   
-  const filas=lista.length===0?`<tr><td colspan="4"><p style="text-align:center;color:var(--gris4);padding:16px">Sin animales en este rodeo</p></td></tr>`
-    :lista.map(a=>`<tr><td class="td-car">${a.car}</td><td><span class="badge" style="background:${catColor(a.cat)}20;color:${catColor(a.cat)}">${a.cat}</span></td><td>${a.pesajes?.slice(-1)[0]?.kg||'—'} kg</td><td><button class="btn btn-danger btn-sm" onclick="quitarDeRodeo('${r.id}','${a.id}')">✕</button></td></tr>`).join('');
+  const filas=lista.length===0?`<tr><td colspan="6"><p style="text-align:center;color:var(--gris4);padding:16px">Sin animales en este rodeo</p></td></tr>`
+    :lista.map(a=>`<tr><td class="td-car">${a.car}</td><td><span class="badge" style="background:${catColor(a.cat)}20;color:${catColor(a.cat)}">${a.cat}</span></td><td>${a.raza||'—'}</td><td>${a.dientes||'—'}</td><td>${a.pesajes?.slice(-1)[0]?.kg||'—'} kg</td><td><button class="btn btn-danger btn-sm" onclick="quitarDeRodeo('${r.id}','${a.id}')">✕</button></td></tr>`).join('');
   
   document.getElementById('modal-rodeo-titulo').textContent=r.nombre;
   document.getElementById('modal-rodeo-body').innerHTML=`
   <div class="tabs-nav">
     <button class="tab-btn active" onclick="swTabModal(this,'rt-animales')">Animales (${lista.length})</button>
+    <button class="tab-btn" onclick="swTabModal(this,'rt-manual')">➕ Ingreso manual</button>
     <button class="tab-btn" onclick="swTabModal(this,'rt-sanidad')">Sanidad batch</button>
     <button class="tab-btn" onclick="swTabModal(this,'rt-scan')">Escanear</button>
   </div>
-  <div id="rt-animales" class="tab-panel active"><div class="table-wrap"><table><thead><tr><th>Caravana</th><th>Categoría</th><th>Peso</th><th></th></tr></thead><tbody>${filas}</tbody></table></div>
+  <div id="rt-animales" class="tab-panel active"><div class="table-wrap"><table><thead><tr><th>Caravana</th><th>Categoría</th><th>Raza</th><th>Dientes</th><th>Peso</th><th></th></tr></thead><tbody>${filas}</tbody></table></div>
     <div style="margin-top:12px;padding:10px 12px;background:var(--gris7);border-radius:8px"><div class="fw-600 text-sm mb-8">Cambiar categoría de todo el rodeo (${lista.length})</div><div style="display:flex;gap:8px"><select id="rod-cat-todos" class="form-select">${CATS.map(c=>`<option>${c}</option>`).join('')}</select><button class="btn btn-primary btn-sm" onclick="rodCatTodos('${r.id}')">Aplicar</button></div></div>
     <div style="margin-top:12px"><div class="fw-600 text-sm mb-8">Agregar de lista existente</div><select id="rod-add-sel" class="form-select" style="max-width:260px"><option value="">Seleccionar animal...</option>${animales.map(a=>`<option value="${a.id}">${a.car} — ${a.cat}</option>`).join('')}</select> <button class="btn btn-primary btn-sm" style="margin-left:8px" onclick="addAlRodeo('${r.id}')">+ Agregar</button></div>
+  </div>
+  <div id="rt-manual" class="tab-panel">
+    <p class="text-sm text-muted mb-8">Cargá un animal a mano directamente en <b>${r.nombre}</b>. Con "Guardar y cargar otro" queda listo para el siguiente.</p>
+    <div class="form-grid">
+      <div class="form-group"><label class="form-label">Caravana visual (IDV) *</label><input id="rm-car" class="form-input" placeholder="AR-001234" autocomplete="off"></div>
+      <div class="form-group"><label class="form-label">Chip RFID (IDE) <span style="font-size:10px;color:var(--gris4);font-weight:400">15 dígitos, opcional</span></label><input id="rm-ide" class="form-input" inputmode="numeric" maxlength="15" placeholder="032010038393054" autocomplete="off" oninput="this.value=this.value.replace(/\D/g,'')"></div>
+      <div class="form-group"><label class="form-label">Categoría</label><select id="rm-cat" class="form-select">${CATS.map(c=>`<option>${c}</option>`).join('')}</select></div>
+      <div class="form-group"><label class="form-label">Raza</label><select id="rm-raza" class="form-select"><option value="">—</option>${RAZAS.map(x=>`<option>${x}</option>`).join('')}</select></div>
+      <div class="form-group"><label class="form-label">Peso (kg)</label><input id="rm-peso" type="number" inputmode="decimal" class="form-input"></div>
+      <div class="form-group"><label class="form-label">Dientes</label><select id="rm-dientes" class="form-select"><option value="">—</option>${['Leche','2D','4D','6D','Boca llena (BL)','1/2 diente','Gastado'].map(x=>`<option>${x}</option>`).join('')}</select></div>
+      <div class="form-group"><label class="form-label">Edad (meses)</label><input id="rm-edad" type="number" inputmode="numeric" class="form-input"></div>
+      <div class="form-group"><label class="form-label">Color / pelo</label><input id="rm-color" class="form-input" placeholder="Negro, Colorado…"></div>
+      <div class="form-group"><label class="form-label">Estado reproductivo</label><select id="rm-preg" class="form-select"><option value="-">—</option><option>vacía</option><option>preñada</option><option>sin dato</option></select></div>
+      <div class="form-group"><label class="form-label">Establecimiento</label><input id="rm-estab" class="form-input"></div>
+      <div class="form-group form-full"><label class="form-label">Observaciones</label><input id="rm-obs" class="form-input"></div>
+      <div class="form-group form-full"><button class="btn btn-primary" onclick="rodManualGuardar('${r.id}')">💾 Guardar y cargar otro</button></div>
+    </div>
   </div>
   <div id="rt-sanidad" class="tab-panel">
     <p class="text-sm text-muted mb-8">Aplica el tratamiento a todos los animales del rodeo</p>
@@ -1709,6 +1727,25 @@ function verRodeo(id){
     <div id="rod-scan-log" style="margin-top:10px"></div>
   </div>`;
   abrirModal('modal-rodeo');
+  if(tab){ const b=[...document.querySelectorAll('#modal-rodeo-body .tab-btn')].find(x=>(x.getAttribute('onclick')||'').includes(tab)); if(b) b.click(); }
+}
+function rodManualGuardar(rId){
+  const r=rodeos.find(x=>x.id===rId); if(!r) return;
+  const g=i=>document.getElementById(i).value.trim();
+  let car=g('rm-car').toUpperCase(); const ide=g('rm-ide');
+  if(!car&&!ide){ toast('Poné la caravana (IDV) o el chip','err'); return; }
+  if(ide&&ide.length!==15){ toast('El chip debe tener 15 dígitos','err'); return; }
+  if(!car) car=ide;
+  if(animales.find(a=>a.car===car||(ide&&a.ide===ide))){ toast('Ya existe un animal con esa caravana o chip','err'); return; }
+  const kg=parseFloat(g('rm-peso'))||null, f=hoy();
+  const a={id:uid(),car,ide:ide||null,cat:g('rm-cat'),raza:g('rm-raza'),color:g('rm-color'),edad:parseInt(g('rm-edad'))||null,dientes:g('rm-dientes'),
+    preg:g('rm-preg'),estab:g('rm-estab'),obs:g('rm-obs'),fecha:f,pesajes:kg?[{kg,fecha:f,ts:Date.now()}]:[],sanidad:[],eventos:[{id:uid(),tipo:'movimiento',desc:'Ingreso manual → '+r.nombre,fecha:f}],foto:null,reg:f,ts:Date.now()};
+  animales.push(a);
+  rodeos.forEach(x=>{ if(x.animales) x.animales=x.animales.filter(i=>i!==a.id); });
+  (r.animales=r.animales||[]).push(a.id);
+  saveAll(); addActividad('➕',r.nombre,car+' · '+a.cat+(kg?' · '+kg+' kg':''));
+  toast('✓ '+car+' agregado a '+r.nombre);
+  verRodeo(rId,'rt-manual');
 }
 function rodCatTodos(rId){
   const r=rodeos.find(x=>x.id===rId); if(!r) return;
