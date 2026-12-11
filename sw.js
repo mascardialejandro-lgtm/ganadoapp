@@ -3,8 +3,8 @@
 // Estrategia: Cache First para assets, Network First para datos
 // ═══════════════════════════════════════════════════
 
-const CACHE_NAME = 'ganadoapp-v13';
-const CACHE_VERSION = '13.0.0';
+const CACHE_NAME = 'ganadoapp-v15';
+const CACHE_VERSION = '15.0.0';
 
 // Archivos que se cachean en la instalación (app shell)
 const PRECACHE_URLS = [

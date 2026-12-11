@@ -715,8 +715,10 @@ function cerrarSidebar(){
 // NAVEGACIÓN
 // ════════════════════════════════════════════════
 let paginaActual='';
+let _navPop=false;
 function navTo(p){
-  paginaActual=p; editId=null;
+  const _prev=paginaActual; paginaActual=p; editId=null;
+  if(!_navPop&&p!==_prev&&p!=='manga'){ try{ history.pushState({p},''); }catch(e){} }
   document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
   const btn = [...document.querySelectorAll('.nav-item')].find(b=>b.getAttribute('onclick')?.includes("'"+p+"'"));
   if(btn) btn.classList.add('active');
@@ -2747,7 +2749,22 @@ function iniciarFirebase(){
 
 cargarDemoSiVacio();
 aplicarSeedHoy();
+try{ history.replaceState({p:'dashboard'},''); }catch(e){}
 navTo('dashboard');
+// Botón "atrás" del celular: cierra modal/manga o vuelve a la pantalla anterior
+window.addEventListener('popstate',e=>{
+  const abierto=[...document.querySelectorAll('.modal-bg.open')];
+  const manga=document.getElementById('modoCarta');
+  const sb=document.getElementById('sidebar');
+  if(abierto.length||(manga&&manga.classList.contains('open'))){
+    abierto.forEach(m=>m.classList.remove('open'));
+    if(manga&&manga.classList.contains('open')) cerrarManga();
+    try{ history.pushState({p:paginaActual},''); }catch(_){}
+    return;
+  }
+  const p=e.state&&e.state.p;
+  if(p){ _navPop=true; try{ navTo(p); }finally{ _navPop=false; } }
+});
 iniciarFirebase();
 </script>
 </body>
